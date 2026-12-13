@@ -1020,7 +1020,7 @@ app.post('/api/portal/mensagens', cli, ah(async (req, res) => {
 // ------------------------------------------------------------------ ESTÁTICOS + ERROS
 app.get('/healthz', (req, res) => res.json({ ok: true }));
 app.get('/vendor/chart.umd.js', (req, res) => res.sendFile(path.join(__dirname, 'node_modules/chart.js/dist/chart.umd.js'), { maxAge: '7d' }));
-app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h', index: 'index.html' }));
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: 0, etag: true, index: 'index.html' }));
 app.use('/api', (req, res) => res.status(404).json({ erro: 'Rota não encontrada.' }));
 app.use((req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
