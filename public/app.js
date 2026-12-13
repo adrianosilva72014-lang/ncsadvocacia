@@ -672,7 +672,7 @@ ROUTES.documentos = async v => {
   <div class="grid g3" style="margin-bottom:16px">
     <div class="card span2"><div class="card-h"><h3>${I.spark.replace('<svg', '<svg style="width:16px;height:16px;color:var(--brand)"')} Analisar com IA</h3></div><div class="card-b">
       <div class="drop" data-drop="{}">${I.upload}<div><b>Envie um PDF, foto ou documento</b></div><div class="small">OCR, extração de nomes, datas, números de processo e valores, resumo, categoria e vínculo automático ao cliente/processo.</div><input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.doc,.docx" hidden></div>
-      <p class="faint small" style="margin:12px 0 0">Nada é salvo sem sua conferência. ${state.ia ? 'IA generativa ativa para resumos.' : 'Resumos por extração automática (configure ANTHROPIC_API_KEY para resumos por IA generativa).'}</p></div></div>
+      <p class="faint small" style="margin:12px 0 0">Nada é salvo sem sua conferência. ${state.ia ? 'IA generativa ativa para resumos.' : 'Resumos por extração automática (configure GEMINI_API_KEY (grátis) para resumos por IA generativa).'}</p></div></div>
     <div class="card"><div class="card-h"><h3>Aguardando conferência</h3><span class="sp"></span><span class="badge" ${pend.length ? '' : 'hidden'}>${pend.length}</span></div><div class="card-b">${pend.length ? pend.slice(0, 6).map(d => `<div class="list-item"><span class="dot alerta"></span><div style="flex:1;min-width:0"><b class="small">${esc(d.nome)}</b><div class="faint small">${esc(d.cliente || 'Cliente não identificado')} · ${esc({ portal: 'Portal', whatsapp: 'WhatsApp' }[d.origem] || d.origem)}</div></div><button class="btn sm" data-act="analisarDoc" data-id="${d.id}">Conferir</button></div>`).join('') : empty('check', 'Nada pendente', 'Documentos recebidos pelo portal ou WhatsApp aparecem aqui.')}</div></div>
   </div>
   <div class="toolbar"><div class="search">${I.search}<input class="input" id="qd" placeholder="Filtrar por nome, cliente ou categoria"></div></div>
@@ -894,7 +894,7 @@ ROUTES.assistente = async v => {
       });
     },
     ia: async () => {
-      if (!state.ia) { $('#tc').innerHTML = `<div class="card"><div class="card-b">${empty('spark', 'IA generativa não configurada', 'Para elaborar rascunhos de petições e notificações com IA, defina a variável ANTHROPIC_API_KEY no servidor (Render → Environment). Os modelos aprovados continuam funcionando sem ela.')}</div></div>`; return; }
+      if (!state.ia) { $('#tc').innerHTML = `<div class="card"><div class="card-b">${empty('spark', 'IA generativa não configurada', 'Para elaborar rascunhos de petições e notificações com IA, defina a variável GEMINI_API_KEY (gratuita, criada em aistudio.google.com) no servidor (Render → Environment). Os modelos aprovados continuam funcionando sem ela.')}</div></div>`; return; }
       const [clis, procs] = await Promise.all([optCli(), optProc()]);
       $('#tc').innerHTML = `<div class="card"><div class="card-b"><form id="iaf" class="form-grid">
         ${fieldHTML({ name: 'tipo', label: 'Tipo de documento', type: 'select', options: ['Petição inicial', 'Contestação', 'Manifestação', 'Recurso', 'Notificação extrajudicial', 'Parecer', 'Relatório ao cliente', 'Outro'], empty: false })}

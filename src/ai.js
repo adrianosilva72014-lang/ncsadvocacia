@@ -1,6 +1,28 @@
-// Integração opcional com IA generativa (Anthropic). Depende da variável ANTHROPIC_API_KEY.
-const KEY = () => process.env.ANTHROPIC_API_KEY;
+// Integração opcional com IA generativa.
+// GEMINI_API_KEY (Google AI Studio, tem plano gratuito) ou ANTHROPIC_API_KEY. Se as duas existirem, usa o Gemini.
+const GEMINI = () => process.env.GEMINI_API_KEY;
+const KEY = () => process.env.ANTHROPIC_API_KEY || GEMINI();
 const MODEL = () => process.env.AI_MODEL || 'claude-haiku-5-5';
+const GEMINI_MODEL = () => process.env.GEMINI_MODEL || 'gemini-flash-latest';
+
+async function chamarGemini(system, user, maxTokens) {
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL()}:generateContent`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': GEMINI() },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ role: 'user', parts: [{ text: user }] }],
+      generationConfig: { maxOutputTokens: maxTokens, temperature: 0.2 },
+    }),
+  });
+  if (!r.ok) {
+    const e = new Error(r.status === 429 ? 'Limite gratuito da IA atingido. Tente novamente em alguns minutos.' : `Falha na IA (${r.status}).`);
+    e.status = 502;
+    throw e;
+  }
+  const j = await r.json();
+  return ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(p => p.text || '').join('').trim();
+}
 
 const REGRAS = `Você é um assistente de um escritório de advocacia brasileiro.
 Regras obrigatórias:
@@ -14,10 +36,11 @@ function disponivel() { return !!KEY(); }
 
 async function chamar(system, user, maxTokens = 1500) {
   if (!KEY()) {
-    const e = new Error('IA generativa não configurada. Defina ANTHROPIC_API_KEY nas variáveis de ambiente.');
+    const e = new Error('IA generativa não configurada. Defina GEMINI_API_KEY (gratuita) ou ANTHROPIC_API_KEY nas variáveis de ambiente.');
     e.status = 503;
     throw e;
   }
+  if (GEMINI()) return chamarGemini(system, user, maxTokens);
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-api-key': KEY(), 'anthropic-version': '2023-06-01' },
