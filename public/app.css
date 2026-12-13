@@ -194,3 +194,13 @@ pre.doc{white-space:pre-wrap;font-family:inherit;line-height:1.7;background:var(
   .hide-m{display:none}
 }
 @media print{.side,.top,.toolbar,.btn{display:none!important}.main{margin:0}}
+
+/* Rodapé de créditos */
+.credito{display:flex;align-items:center;justify-content:center;gap:8px;padding:18px 16px 22px;font-size:11px;color:var(--faint);letter-spacing:.02em}
+.credito a{display:inline-flex;align-items:center;gap:8px;color:inherit;opacity:.85;transition:opacity .15s}
+.credito a:hover{opacity:1}
+.credito .chip-ultra{display:inline-flex;align-items:center;background:#0E1320;border-radius:7px;padding:3px 7px}
+.credito img{height:18px;width:auto;display:block}
+.login-form{flex-direction:column}
+.login-form .credito{padding-bottom:0;margin-top:28px}
+@media print{.credito{display:none}}

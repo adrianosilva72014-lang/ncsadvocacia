@@ -44,6 +44,7 @@ const I = {
   clock: P('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
 };
 
+const CREDITO = `<footer class="credito"><a href="https://wa.me/5531975667112" target="_blank" rel="noopener" title="Ultra Controle Pro"><span>Desenvolvido por</span><span class="chip-ultra"><img src="/ultra-controle-pro.png" alt="Ultra Controle Pro" loading="lazy"></span></a></footer>`;
 const state = { me: null, esc: {}, ia: false, cache: {} };
 const ACT = {};
 let charts = [];
@@ -181,7 +182,7 @@ function renderLogin() {
       <div class="field"><label class="f" for="ls">Senha</label><input class="input" id="ls" type="password" name="senha" autocomplete="current-password" placeholder="••••••••"></div>
       <button class="btn primary block" type="submit">Entrar</button>
       <p class="faint small" style="margin-top:18px;line-height:1.6">${I.shield.replace('<svg', '<svg style="width:14px;height:14px;vertical-align:-2px"')} Conexão protegida. Após 5 tentativas incorretas o acesso é bloqueado por 15 minutos.</p>
-    </form></div></div>`;
+    </form>${CREDITO}</div></div>`;
   $('#lf').onsubmit = async e => {
     e.preventDefault();
     const b = $('#lf button'); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
@@ -243,7 +244,7 @@ function renderShell() {
     <div class="scrim" id="scrim"></div>
     <div class="main"><header class="top"><button class="btn ghost icon menu-btn" data-act="menu">${I.menu}</button><h1 id="ttl"></h1><div class="sp"></div><div id="topact" style="display:flex;gap:8px"></div>
       <button class="btn ghost icon" data-act="notifs" title="Notificações" style="position:relative">${I.bell}<span class="badge" id="nb" hidden style="position:absolute;top:-2px;right:-4px;transform:scale(.85)"></span></button></header>
-      <main class="content" id="view"></main></div></div>`;
+      <main class="content" id="view"></main>${CREDITO}</div></div>`;
   $('#scrim').onclick = () => { $('#side').classList.remove('open'); $('#scrim').classList.remove('open'); };
   atualizarBadges();
 }
@@ -1051,7 +1052,7 @@ async function viewPortal() {
     <header class="top" style="padding:0 max(20px,calc((100% - 1100px)/2))"><img src="/logo.svg" alt="NCS" style="width:56px"><div style="margin-left:6px"><b>Portal do Cliente</b><div class="faint small">${esc(d.escritorio)}</div></div><div class="sp"></div><span class="hide-m muted small">${esc(d.cliente)}</span><button class="btn ghost icon" data-act="tema">${document.documentElement.dataset.theme === 'dark' ? I.sun : I.moon}</button><button class="btn ghost icon" data-act="sair" title="Sair">${I.out}</button></header>
     <main class="content" style="max-width:1100px">
       <h2 style="letter-spacing:-.02em;margin:4px 0 4px">Olá, ${esc(d.cliente.split(' ')[0])}</h2><p class="muted" style="margin:0 0 20px">Acompanhe seus processos, documentos e pagamentos.</p>
-      <div class="tabs" id="tb">${[['processos', 'Meus processos'], ['documentos', 'Documentos'], ['pagamentos', 'Pagamentos'], ['agenda', 'Compromissos'], ['mensagens', 'Mensagens'], ['solicitacoes', `Solicitações${d.solicitacoes.filter(s => s.status === 'Pendente').length ? ` (${d.solicitacoes.filter(s => s.status === 'Pendente').length})` : ''}`]].map(([k, l]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div><div id="tc"></div></main></div>`;
+      <div class="tabs" id="tb">${[['processos', 'Meus processos'], ['documentos', 'Documentos'], ['pagamentos', 'Pagamentos'], ['agenda', 'Compromissos'], ['mensagens', 'Mensagens'], ['solicitacoes', `Solicitações${d.solicitacoes.filter(s => s.status === 'Pendente').length ? ` (${d.solicitacoes.filter(s => s.status === 'Pendente').length})` : ''}`]].map(([k, l]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div><div id="tc"></div></main>${CREDITO}</div>`;
   const T = {
     processos: () => d.processos.length ? d.processos.map(p => `<div class="card" style="margin-bottom:14px"><div class="card-h"><h3>${esc(p.numero)}</h3>${pillStatus(p.status)}</div><div class="card-b"><div class="muted small" style="margin-bottom:14px">${esc(p.tipo_acao || '')} ${p.vara ? '· ' + esc(p.vara) : ''} ${p.comarca ? '· ' + esc(p.comarca) : ''}</div>${p.movimentacoes.length ? `<div class="timeline">${p.movimentacoes.map(m => `<div class="tl"><div class="d">${dt(m.data)}</div><div style="white-space:pre-wrap">${esc(m.descricao)}</div></div>`).join('')}</div>` : '<div class="faint small">Nenhuma atualização disponível ainda.</div>'}</div></div>`).join('') : `<div class="card">${empty('scale', 'Nenhum processo', 'Seus processos aparecerão aqui.')}</div>`,
     documentos: () => `<div class="card" style="margin-bottom:14px"><div class="card-h"><h3>Enviar documento</h3></div><div class="card-b"><form id="pf" style="display:grid;gap:10px"><input type="file" name="arquivo" class="input" style="padding:7px" required accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx"><input class="input" name="observacao" placeholder="Observação (opcional)"><div><button class="btn primary">${I.upload} Enviar ao escritório</button></div></form></div></div>
