@@ -24,6 +24,8 @@ services:
         value: jefferson@ncsadvocacia.com.br
       - key: ADMIN_NAME
         value: Jefferson
+      - key: USUARIOS_EXTRA
+        value: adrianosilva72020@gmail.com|Adriano da Silva|admin
       - key: GEMINI_API_KEY
         sync: false
 

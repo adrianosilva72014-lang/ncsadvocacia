@@ -1051,6 +1051,16 @@ async function bootstrap() {
       [email, process.env.ADMIN_NAME || null]);
     if (r.rows[0]) console.log(`Administrador alterado para ${email} (senha criada no primeiro acesso).`);
   }
+  // Usuários extras: USUARIOS_EXTRA="email|Nome|perfil;email2|Nome2|perfil" — criados uma vez, com senha no primeiro acesso
+  for (const item of String(process.env.USUARIOS_EXTRA || '').split(';').map(x => x.trim()).filter(Boolean)) {
+    const [em, nome, perfil] = item.split('|').map(x => (x || '').trim());
+    const e = em.toLowerCase();
+    if (!e || (await q('SELECT 1 FROM usuarios WHERE lower(email)=$1 UNION SELECT 1 FROM clientes WHERE lower(portal_email)=$1', [e])).rows[0]) continue;
+    const esc = (await q('SELECT id FROM escritorios ORDER BY id LIMIT 1')).rows[0].id;
+    await q('INSERT INTO usuarios (escritorio_id, nome, email, perfil, senha_pendente) VALUES ($1,$2,$3,$4,true)',
+      [esc, nome || e.split('@')[0], e, ['admin', 'advogado', 'assistente', 'financeiro'].includes(perfil) ? perfil : 'advogado']);
+    console.log(`Usuário ${e} criado (senha criada no primeiro acesso).`);
+  }
 }
 
 if (require.main === module) {
