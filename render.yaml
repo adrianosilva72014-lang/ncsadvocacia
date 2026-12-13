@@ -27,5 +27,6 @@ databases:
   - name: ncs-advocacia-db
     plan: free
     region: ohio
-    databaseName: ncs_advocacia
-    user: ncs
+    postgresMajorVersion: "16"
+    databaseName: ncs_advocacia_db
+    user: ncs_advocacia_db_user
