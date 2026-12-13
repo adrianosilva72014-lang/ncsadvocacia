@@ -1057,6 +1057,7 @@ if (require.main === module) {
   bootstrap().then(() => {
     const port = process.env.PORT || 3000;
     app.listen(port, () => console.log(`Advocacia Inteligente rodando na porta ${port}`));
+    if (ai.disponivel()) ai.resumir('Teste de inicialização: contrato assinado em 10/12/2026.').then(() => console.log('IA: conexão OK.')).catch(e => console.error('IA: falha no teste ->', e.message));
   }).catch(e => { console.error('Falha ao iniciar:', e); process.exit(1); });
 }
 
