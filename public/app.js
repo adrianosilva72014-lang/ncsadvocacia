@@ -44,7 +44,7 @@ const I = {
   clock: P('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
 };
 
-const CREDITO = `<footer class="credito"><a href="https://wa.me/5531975667112" target="_blank" rel="noopener" title="Ultra Controle Pro"><span>Desenvolvido por</span><span class="chip-ultra"><img src="/ultra-controle-pro.png" alt="Ultra Controle Pro" loading="lazy"></span></a></footer>`;
+const CREDITO = `<footer class="credito"><a href="https://ultraprocontrole.netlify.app" target="_blank" rel="noopener" title="Ultra Controle Pro"><span>Desenvolvido por</span><span class="chip-ultra"><img src="/ultra-controle-pro.png" alt="Ultra Controle Pro" loading="lazy"></span></a></footer>`;
 const state = { me: null, esc: {}, ia: false, cache: {} };
 const ACT = {};
 let charts = [];
