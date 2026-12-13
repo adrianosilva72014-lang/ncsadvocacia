@@ -949,6 +949,13 @@ app.post('/api/webhooks/whatsapp/:esc', ah(async (req, res) => {
 }));
 
 // ------------------------------------------------------------------ AUDITORIA / BACKUP
+app.get('/api/ia/teste', admin, ah(async (req, res) => {
+  if (!ai.disponivel()) return res.json({ ok: false, mensagem: 'Nenhuma chave de IA configurada.' });
+  try {
+    const r = await ai.resumir('Teste de conexão do sistema NCS Advocacia Inteligente. O cliente João enviou o contrato assinado em 10/12/2026 no valor de R$ 5.000,00.');
+    res.json({ ok: true, provedor: process.env.GEMINI_API_KEY ? 'Google Gemini' : 'Anthropic', resposta: r.slice(0, 400) });
+  } catch (e) { res.json({ ok: false, mensagem: e.message }); }
+}));
 app.get('/api/auditoria', admin, ah(async (req, res) => {
   res.json((await q('SELECT * FROM auditoria WHERE escritorio_id=$1 ORDER BY em DESC LIMIT 300', [req.esc])).rows);
 }));

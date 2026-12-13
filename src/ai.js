@@ -16,7 +16,9 @@ async function chamarGemini(system, user, maxTokens) {
     }),
   });
   if (!r.ok) {
-    const e = new Error(r.status === 429 ? 'Limite gratuito da IA atingido. Tente novamente em alguns minutos.' : `Falha na IA (${r.status}).`);
+    const det = (await r.text().catch(() => '')).slice(0, 300);
+    if (r.status !== 429) console.error('Gemini', r.status, det);
+    const e = new Error(r.status === 429 ? 'Limite gratuito da IA atingido. Tente novamente em alguns minutos.' : `Falha na IA (${r.status}): ${det}`);
     e.status = 502;
     throw e;
   }
