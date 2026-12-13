@@ -44,6 +44,7 @@ const I = {
   clock: P('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
 };
 
+const COLLAB = (cls = '') => `<div class="collab ${cls}" aria-label="NCS em parceria com Ultra Controle Pro"><img class="c-ncs" src="/logo.svg" alt="NCS"><span class="c-x" aria-hidden="true">×</span><span class="c-ultra"><img src="/ultra-controle-pro.png" alt="Ultra Controle Pro"></span></div>`;
 const CREDITO = `<footer class="credito"><a href="https://ultraprocontrole.netlify.app" target="_blank" rel="noopener" title="Ultra Controle Pro"><span>Desenvolvido por</span><span class="chip-ultra"><img src="/ultra-controle-pro.png" alt="Ultra Controle Pro" loading="lazy"></span></a></footer>`;
 const state = { me: null, esc: {}, ia: false, cache: {} };
 const ACT = {};
@@ -171,12 +172,12 @@ function renderLogin() {
   document.title = 'Entrar · NCS Advocacia Inteligente';
   $('#app').innerHTML = `<div class="login">
     <div class="login-art">
-      <img src="/logo.svg" alt="NCS">
+      ${COLLAB()}
       <div><h1>O centro de operações do seu escritório.</h1><p>Processos, clientes, documentos, prazos, agenda e honorários em um só lugar — com automação e IA revisada pelo advogado.</p></div>
       <div class="login-feats"><span>Dados criptografados</span><span>Controle por perfil</span><span>Adequado à LGPD</span></div>
     </div>
     <div class="login-form"><form class="login-card" id="lf">
-      <img class="mobile-logo" src="/logo.svg" alt="NCS">
+      ${COLLAB('mobile-logo')}
       <h2>Entrar</h2><p class="sub">Acesso da equipe e portal do cliente.</p>
       <div class="field"><label class="f" for="le">E-mail</label><input class="input" id="le" type="email" name="email" required autocomplete="username" placeholder="voce@escritorio.com.br"></div>
       <div class="field"><label class="f" for="ls">Senha</label><input class="input" id="ls" type="password" name="senha" autocomplete="current-password" placeholder="••••••••"></div>
@@ -199,7 +200,7 @@ function renderLogin() {
 
 function renderPrimeiroAcesso(email, nome) {
   const card = $('.login-card');
-  card.innerHTML = `<img class="mobile-logo" src="/logo.svg" alt="NCS"><h2>Bem-vindo${nome ? ', ' + esc(nome) : ''}!</h2><p class="sub">Primeiro acesso de <b>${esc(email)}</b>. Crie sua senha para entrar.</p>
+  card.innerHTML = `${COLLAB('mobile-logo')}<h2>Bem-vindo${nome ? ', ' + esc(nome) : ''}!</h2><p class="sub">Primeiro acesso de <b>${esc(email)}</b>. Crie sua senha para entrar.</p>
     <div class="field"><label class="f" for="pn">Nova senha</label><input class="input" id="pn" type="password" name="nova" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres, letras e números"></div>
     <div class="field"><label class="f" for="pc">Confirme a senha</label><input class="input" id="pc" type="password" name="confirma" required autocomplete="new-password"></div>
     <button class="btn primary block" type="submit">Criar senha e entrar</button>

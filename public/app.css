@@ -23,7 +23,16 @@ button,input,select,textarea{font:inherit;color:inherit}
 .login{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
 .login-art{background:radial-gradient(1200px 600px at 20% 10%,#2A1608 0%,#0E0E12 55%);color:#fff;padding:56px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
 .login-art:after{content:"";position:absolute;inset:auto -20% -40% auto;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(242,107,29,.35),transparent 65%);filter:blur(10px)}
-.login-art img{width:170px}
+.collab{display:flex;align-items:center;gap:18px}
+.collab .c-ncs{height:52px;width:auto}
+.collab .c-x{font-size:30px;font-weight:300;color:rgba(255,255,255,.55);line-height:1;transform:translateY(-1px)}
+.collab .c-ultra{display:inline-flex;align-items:center}
+.collab .c-ultra img{height:60px;width:auto}
+.login-card .collab.mobile-logo{gap:12px}
+.login-card .collab.mobile-logo .c-ncs{height:34px}
+.login-card .collab.mobile-logo .c-x{font-size:22px;color:var(--faint)}
+.login-card .collab.mobile-logo .c-ultra{background:#0E1320;border-radius:10px;padding:5px 9px}
+.login-card .collab.mobile-logo .c-ultra img{height:34px}
 .login-art h1{font-size:40px;line-height:1.1;letter-spacing:-.03em;margin:0 0 14px;max-width:460px}
 .login-art p{color:#B9B9C4;max-width:420px;line-height:1.6;margin:0}
 .login-feats{display:flex;gap:22px;color:#9898A4;font-size:13px;flex-wrap:wrap}
@@ -32,7 +41,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .login-card{width:100%;max-width:380px}
 .login-card h2{font-size:26px;letter-spacing:-.02em;margin:0 0 6px}
 .login-card .sub{color:var(--muted);margin:0 0 28px}
-.login-card .mobile-logo{display:none;width:120px;margin-bottom:28px}
+.login-card .mobile-logo{display:none;margin-bottom:28px}
 
 /* Layout */
 .shell{display:flex;min-height:100%}
@@ -180,7 +189,7 @@ pre.doc{white-space:pre-wrap;font-family:inherit;line-height:1.7;background:var(
 
 @media (max-width:1100px){.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:1fr 1fr}}
 @media (max-width:860px){
-  .login{grid-template-columns:1fr}.login-art{display:none}.login-card .mobile-logo{display:block}
+  .login{grid-template-columns:1fr}.login-art{display:none}.login-card .mobile-logo{display:flex}
   .side{transform:translateX(-100%)}.side.open{transform:none;box-shadow:var(--shadow-lg)}
   .scrim.open{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:25}
   .main{margin-left:0}.menu-btn{display:inline-flex}
