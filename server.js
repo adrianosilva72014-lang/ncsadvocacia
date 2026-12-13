@@ -1020,9 +1020,14 @@ app.post('/api/portal/mensagens', cli, ah(async (req, res) => {
 // ------------------------------------------------------------------ ESTÁTICOS + ERROS
 app.get('/healthz', (req, res) => res.json({ ok: true }));
 app.get('/vendor/chart.umd.js', (req, res) => res.sendFile(path.join(__dirname, 'node_modules/chart.js/dist/chart.umd.js'), { maxAge: '7d' }));
-app.use(express.static(path.join(__dirname, 'public'), { maxAge: 0, etag: true, index: 'index.html' }));
+// index.html sempre atualizado e com versão nos arquivos (evita navegador mostrar versão antiga)
+const VERSAO = (process.env.RENDER_GIT_COMMIT || String(Date.now())).slice(0, 10);
+const INDEX = require('fs').readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8').replace(/__V__/g, VERSAO);
+const enviarIndex = (req, res) => { res.set('Cache-Control', 'no-cache, no-store, must-revalidate'); res.type('html').send(INDEX); };
+app.get(['/', '/index.html'], enviarIndex);
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: '30d', etag: true, index: false }));
 app.use('/api', (req, res) => res.status(404).json({ erro: 'Rota não encontrada.' }));
-app.use((req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+app.use(enviarIndex);
 
 app.use((err, req, res, next) => {
   if (err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ erro: 'Arquivo maior que 15 MB.' });
