@@ -166,3 +166,16 @@ test('WhatsApp não envia sem configuração', async () => {
   const feed = await fetch(ics.body.url.replace(/^https?:\/\/[^/]+/, base));
   assert.ok((await feed.text()).startsWith('BEGIN:VCALENDAR'));
 });
+
+test('primeiro acesso: usuário sem senha cria a própria senha', async () => {
+  assert.equal((await A.post('/api/usuarios', { nome: 'Jefferson Teste', email: 'jeff@teste.com', perfil: 'advogado' })).status, 200);
+  const J = agent();
+  const r = await J.post('/api/auth/login', { email: 'jeff@teste.com' });
+  assert.equal(r.status, 409);
+  assert.equal(r.body.primeiro_acesso, true);
+  assert.equal((await J.post('/api/auth/primeiro-acesso', { email: 'jeff@teste.com', nova: 'Nova12345', confirma: 'Outra1234' })).status, 400);
+  assert.equal((await J.post('/api/auth/primeiro-acesso', { email: 'jeff@teste.com', nova: 'Nova12345', confirma: 'Nova12345' })).status, 200);
+  assert.equal((await J.get('/api/clientes')).status, 200, 'já entra logado');
+  assert.equal((await agent().post('/api/auth/primeiro-acesso', { email: 'jeff@teste.com', nova: 'Hack12345', confirma: 'Hack12345' })).status, 400, 'não pode redefinir de novo');
+  assert.equal((await agent().post('/api/auth/login', { email: 'jeff@teste.com', senha: 'Nova12345' })).status, 200);
+});

@@ -21,7 +21,9 @@ services:
       - key: OFFICE_NAME
         value: NCS Advocacia
       - key: ADMIN_EMAIL
-        value: admin@ncs.adv.br
+        value: jefferson@ncsadvocacia.com.br
+      - key: ADMIN_NAME
+        value: Jefferson
 
 databases:
   - name: ncs-advocacia-db

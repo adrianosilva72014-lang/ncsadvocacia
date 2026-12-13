@@ -65,12 +65,14 @@ const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHead
 app.post('/api/auth/login', loginLimiter, ah(async (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
   const senha = String(req.body.senha || '');
-  if (!email || !senha) fail(400, 'Informe e-mail e senha.');
+  if (!email) fail(400, 'Informe o e-mail.');
 
   const u = (await q('SELECT * FROM usuarios WHERE lower(email)=$1', [email])).rows[0];
+  if (u && u.ativo && u.senha_pendente) return res.status(409).json({ primeiro_acesso: true, nome: u.nome.split(' ')[0] });
+  if (!senha) fail(400, 'Informe a senha.');
   if (u) {
     if (u.bloqueado_ate && new Date(u.bloqueado_ate) > new Date()) fail(423, 'Conta bloqueada temporariamente por tentativas inválidas. Tente em 15 minutos.');
-    if (!u.ativo || !(await bcrypt.compare(senha, u.senha_hash))) {
+    if (!u.ativo || !u.senha_hash || !(await bcrypt.compare(senha, u.senha_hash))) {
       const t = (u.tentativas || 0) + 1;
       await q('UPDATE usuarios SET tentativas=$2, bloqueado_ate=$3 WHERE id=$1', [u.id, t >= 5 ? 0 : t, t >= 5 ? new Date(Date.now() + 15 * 60000) : null]);
       req.esc = u.escritorio_id; await S.audit(req, 'login_falhou', 'usuario', u.id);
@@ -91,6 +93,21 @@ app.post('/api/auth/login', loginLimiter, ah(async (req, res) => {
   }
   await new Promise(r => setTimeout(r, 400));
   fail(401, 'E-mail ou senha inválidos.');
+}));
+
+// Primeiro acesso: o usuário define a própria senha (só para contas marcadas como "senha pendente")
+app.post('/api/auth/primeiro-acesso', loginLimiter, ah(async (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const { nova, confirma } = req.body;
+  if (!S.senhaForte(nova)) fail(400, 'A senha precisa ter 8+ caracteres, com letras e números.');
+  if (nova !== confirma) fail(400, 'As senhas não conferem.');
+  const u = (await q('SELECT * FROM usuarios WHERE lower(email)=$1 AND ativo AND senha_pendente', [email])).rows[0];
+  if (!u) fail(400, 'Este e-mail não tem primeiro acesso pendente.');
+  await q('UPDATE usuarios SET senha_hash=$2, senha_pendente=false, tentativas=0, bloqueado_ate=NULL WHERE id=$1', [u.id, await bcrypt.hash(nova, 11)]);
+  const sess = { tipo: 'equipe', id: u.id, nome: u.nome, email: u.email, perfil: u.perfil, escritorio_id: u.escritorio_id };
+  res.cookie(S.COOKIE, S.signSession(sess), S.cookieOpts);
+  req.user = sess; req.esc = u.escritorio_id; await S.audit(req, 'primeiro_acesso', 'usuario', u.id);
+  res.json({ ok: true, sessao: sess });
 }));
 
 app.post('/api/auth/logout', (req, res) => { res.clearCookie(S.COOKIE, { ...S.cookieOpts, maxAge: undefined }); res.json({ ok: true }); });
@@ -127,27 +144,29 @@ app.put('/api/escritorio', admin, ah(async (req, res) => {
 }));
 
 app.get('/api/usuarios', staff, ah(async (req, res) => {
-  res.json((await q('SELECT id, nome, email, oab, perfil, ativo, criado_em FROM usuarios WHERE escritorio_id=$1 ORDER BY nome', [req.esc])).rows);
+  res.json((await q('SELECT id, nome, email, oab, perfil, ativo, senha_pendente, criado_em FROM usuarios WHERE escritorio_id=$1 ORDER BY nome', [req.esc])).rows);
 }));
 app.post('/api/usuarios', admin, ah(async (req, res) => {
   const { nome, email, oab, perfil, senha } = req.body;
   if (!nome || !email) fail(400, 'Nome e e-mail são obrigatórios.');
-  if (!S.senhaForte(senha)) fail(400, 'Senha precisa ter 8+ caracteres, com letras e números.');
+  if (senha && !S.senhaForte(senha)) fail(400, 'Senha precisa ter 8+ caracteres, com letras e números.');
   const em = String(email).trim().toLowerCase();
   if ((await q('SELECT 1 FROM usuarios WHERE lower(email)=$1 UNION SELECT 1 FROM clientes WHERE lower(portal_email)=$1', [em])).rows[0]) fail(409, 'E-mail já cadastrado.');
-  const { rows } = await q('INSERT INTO usuarios (escritorio_id, nome, email, oab, perfil, senha_hash) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id',
-    [req.esc, nome, em, nn(oab), perfil || 'advogado', await bcrypt.hash(senha, 11)]);
+  const { rows } = await q('INSERT INTO usuarios (escritorio_id, nome, email, oab, perfil, senha_hash, senha_pendente) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id',
+    [req.esc, nome, em, nn(oab), perfil || 'advogado', senha ? await bcrypt.hash(senha, 11) : null, !senha]);
   await S.audit(req, 'criou', 'usuario', rows[0].id);
   res.json({ id: rows[0].id });
 }));
 app.put('/api/usuarios/:id', admin, ah(async (req, res) => {
   const id = await own('usuarios', req.params.id, req.esc);
-  const { nome, oab, perfil, ativo, senha } = req.body;
+  const { nome, oab, perfil, ativo, senha, redefinir } = req.body;
   if (id === req.user.id && (perfil !== 'admin' || !bool(ativo))) fail(400, 'Você não pode remover seu próprio acesso de administrador.');
   await q('UPDATE usuarios SET nome=$2, oab=$3, perfil=$4, ativo=$5 WHERE id=$1', [id, nome, nn(oab), perfil, bool(ativo)]);
   if (senha) {
     if (!S.senhaForte(senha)) fail(400, 'Senha precisa ter 8+ caracteres, com letras e números.');
-    await q('UPDATE usuarios SET senha_hash=$2, tentativas=0, bloqueado_ate=NULL WHERE id=$1', [id, await bcrypt.hash(senha, 11)]);
+    await q('UPDATE usuarios SET senha_hash=$2, senha_pendente=false, tentativas=0, bloqueado_ate=NULL WHERE id=$1', [id, await bcrypt.hash(senha, 11)]);
+  } else if (bool(redefinir) && id !== req.user.id) {
+    await q('UPDATE usuarios SET senha_hash=NULL, senha_pendente=true, tentativas=0, bloqueado_ate=NULL WHERE id=$1', [id]);
   }
   await S.audit(req, 'atualizou', 'usuario', id);
   res.json({ ok: true });
@@ -1009,16 +1028,21 @@ app.use((err, req, res, next) => {
 // ------------------------------------------------------------------ INICIALIZAÇÃO
 async function bootstrap() {
   await migrate();
+  const email = (process.env.ADMIN_EMAIL || 'admin@ncs.adv.br').toLowerCase();
   const { rows } = await q('SELECT count(*)::int n FROM escritorios');
   if (rows[0].n === 0) {
     const nome = process.env.OFFICE_NAME || 'NCS Advocacia';
-    const email = (process.env.ADMIN_EMAIL || 'admin@ncs.adv.br').toLowerCase();
-    let senha = process.env.ADMIN_PASSWORD;
-    if (!senha) { senha = crypto.randomBytes(9).toString('base64url') + '9a'; console.log(`\n>>> Senha inicial do administrador (${email}): ${senha}\n`); }
+    const senha = process.env.ADMIN_PASSWORD;
     const e = (await q('INSERT INTO escritorios (nome, cidade) VALUES ($1,$2) RETURNING id', [nome, process.env.OFFICE_CITY || null])).rows[0].id;
-    await q("INSERT INTO usuarios (escritorio_id, nome, email, perfil, senha_hash) VALUES ($1,$2,$3,'admin',$4)", [e, process.env.ADMIN_NAME || 'Administrador', email, await bcrypt.hash(senha, 11)]);
+    await q("INSERT INTO usuarios (escritorio_id, nome, email, perfil, senha_hash, senha_pendente) VALUES ($1,$2,$3,'admin',$4,$5)",
+      [e, process.env.ADMIN_NAME || 'Administrador', email, senha ? await bcrypt.hash(senha, 11) : null, !senha]);
     for (const m of MODELOS_PADRAO) await q('INSERT INTO modelos (escritorio_id, tipo, nome, conteudo, aprovado) VALUES ($1,$2,$3,$4,false)', [e, m.tipo, m.nome, m.conteudo]);
-    console.log(`Escritório "${nome}" criado com o administrador ${email}.`);
+    console.log(`Escritório "${nome}" criado. Administrador: ${email}${senha ? '' : ' (senha criada no primeiro acesso)'}.`);
+  } else if (process.env.ADMIN_EMAIL && !(await q('SELECT 1 FROM usuarios WHERE lower(email)=$1', [email])).rows[0]) {
+    // Troca o e-mail do administrador padrão e pede senha nova no primeiro acesso
+    const r = await q("UPDATE usuarios SET email=$1, nome=coalesce($2, nome), senha_hash=NULL, senha_pendente=true, tentativas=0 WHERE id=(SELECT id FROM usuarios WHERE perfil='admin' AND lower(email)='admin@ncs.adv.br' ORDER BY id LIMIT 1) RETURNING id",
+      [email, process.env.ADMIN_NAME || null]);
+    if (r.rows[0]) console.log(`Administrador alterado para ${email} (senha criada no primeiro acesso).`);
   }
 }
 

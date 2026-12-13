@@ -51,7 +51,7 @@ test/api.test.js     testes dos fluxos principais
 | `DATABASE_URL` | sim | URL do PostgreSQL |
 | `JWT_SECRET` | sim | segredo das sessões |
 | `ENCRYPTION_KEY` | sim | chave de criptografia dos dados sensíveis (**não altere depois de usar**) |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_NAME` | não | administrador criado na 1ª inicialização. Sem `ADMIN_PASSWORD`, uma senha aleatória é gerada e mostrada uma única vez no log |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_NAME` | não | administrador criado na 1ª inicialização. Sem `ADMIN_PASSWORD`, ele cria a própria senha no primeiro acesso (digita o e-mail na tela de login) |
 | `OFFICE_NAME` / `OFFICE_CITY` | não | dados iniciais do escritório |
 | `GEMINI_API_KEY` | não | IA generativa **gratuita** do Google (chave em aistudio.google.com; `GEMINI_MODEL` opcional, padrão `gemini-flash-latest`) |
 | `ANTHROPIC_API_KEY` | não | alternativa paga à IA do Google (`AI_MODEL` opcional) |
@@ -75,7 +75,7 @@ TEST_DATABASE_URL=postgres://usuario:senha@localhost/advocacia_teste npm test
 
 1. Envie este repositório ao GitHub.
 2. No Render: **New → Blueprint**, escolha o repositório. O `render.yaml` cria o web service e o PostgreSQL, e gera `JWT_SECRET` e `ENCRYPTION_KEY`.
-3. Na primeira inicialização, veja a senha do administrador nos **Logs** do serviço e troque-a em **Configurações → Minha conta**.
+3. No primeiro acesso, o administrador digita o e-mail na tela de login e cria a própria senha.
 
 Plano gratuito: o serviço "dorme" após 15 min sem acesso (o primeiro acesso seguinte demora ~1 min) e o PostgreSQL gratuito do Render tem validade limitada — para uso real, migre o banco para um plano pago ou outro PostgreSQL gerenciado (basta trocar `DATABASE_URL`).
 

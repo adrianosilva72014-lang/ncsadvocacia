@@ -178,18 +178,38 @@ function renderLogin() {
       <img class="mobile-logo" src="/logo.svg" alt="NCS">
       <h2>Entrar</h2><p class="sub">Acesso da equipe e portal do cliente.</p>
       <div class="field"><label class="f" for="le">E-mail</label><input class="input" id="le" type="email" name="email" required autocomplete="username" placeholder="voce@escritorio.com.br"></div>
-      <div class="field"><label class="f" for="ls">Senha</label><input class="input" id="ls" type="password" name="senha" required autocomplete="current-password" placeholder="••••••••"></div>
+      <div class="field"><label class="f" for="ls">Senha</label><input class="input" id="ls" type="password" name="senha" autocomplete="current-password" placeholder="••••••••"></div>
       <button class="btn primary block" type="submit">Entrar</button>
       <p class="faint small" style="margin-top:18px;line-height:1.6">${I.shield.replace('<svg', '<svg style="width:14px;height:14px;vertical-align:-2px"')} Conexão protegida. Após 5 tentativas incorretas o acesso é bloqueado por 15 minutos.</p>
     </form></div></div>`;
   $('#lf').onsubmit = async e => {
     e.preventDefault();
     const b = $('#lf button'); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+    const dados = readForm(e.target);
     try {
-      await api('/api/auth/login', { method: 'POST', body: readForm(e.target) });
+      const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(dados) });
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 409 && j.primeiro_acesso) return renderPrimeiroAcesso(dados.email, j.nome);
+      if (!r.ok) throw new Error(j.erro || 'Falha no login.');
       await boot();
     } catch (err) { toast(err.message, true); b.disabled = false; b.textContent = 'Entrar'; }
   };
+}
+
+function renderPrimeiroAcesso(email, nome) {
+  const card = $('.login-card');
+  card.innerHTML = `<img class="mobile-logo" src="/logo.svg" alt="NCS"><h2>Bem-vindo${nome ? ', ' + esc(nome) : ''}!</h2><p class="sub">Primeiro acesso de <b>${esc(email)}</b>. Crie sua senha para entrar.</p>
+    <div class="field"><label class="f" for="pn">Nova senha</label><input class="input" id="pn" type="password" name="nova" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres, letras e números"></div>
+    <div class="field"><label class="f" for="pc">Confirme a senha</label><input class="input" id="pc" type="password" name="confirma" required autocomplete="new-password"></div>
+    <button class="btn primary block" type="submit">Criar senha e entrar</button>
+    <p style="margin-top:14px"><a href="/" class="faint small">Voltar</a></p>`;
+  card.onsubmit = async e => {
+    e.preventDefault();
+    const b = $('button', card); b.disabled = true;
+    try { await api('/api/auth/primeiro-acesso', { method: 'POST', body: { email, ...readForm(card) } }); await boot(); }
+    catch (err) { toast(err.message, true); b.disabled = false; }
+  };
+  setTimeout(() => $('#pn').focus(), 50);
 }
 
 // ------------------------------------------------------------ SHELL
@@ -1000,7 +1020,7 @@ ROUTES.configuracoes = async v => {
     <div class="card"><div class="card-h"><h3>Minha conta</h3></div><div class="card-b"><form id="sf">${fieldHTML({ name: 'atual', label: 'Senha atual', type: 'password', required: true, auto: 'current-password' })}${fieldHTML({ name: 'nova', label: 'Nova senha', type: 'password', required: true, help: '8+ caracteres, com letras e números.', auto: 'new-password' })}<button class="btn primary">Alterar senha</button></form>
       <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" data-act="tema">${I.moon} Alternar tema claro/escuro</button>${adm ? `<a class="btn" href="/api/backup">${I.upload} Baixar backup completo (JSON)</a>` : ''}</div></div></div>
   </div>
-  <div class="card" style="margin-top:16px"><div class="card-h"><h3>Equipe e permissões</h3><span class="sp"></span>${adm ? `<button class="btn primary sm" data-act="usuario">${I.plus} Novo usuário</button>` : ''}</div><div class="tw"><table class="t"><thead><tr><th>Nome</th><th class="hide-m">E-mail</th><th class="hide-m">OAB</th><th>Perfil</th><th>Status</th><th></th></tr></thead><tbody>${users.map(u => `<tr><td><b>${esc(u.nome)}</b></td><td class="hide-m muted">${esc(u.email)}</td><td class="hide-m">${esc(u.oab || '—')}</td><td><span class="pill brand" style="text-transform:capitalize">${esc(u.perfil)}</span></td><td>${u.ativo ? '<span class="pill ok">Ativo</span>' : '<span class="pill">Inativo</span>'}</td><td class="num">${adm ? `<button class="btn ghost sm" data-act="usuario" data-id="${u.id}">Editar</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
+  <div class="card" style="margin-top:16px"><div class="card-h"><h3>Equipe e permissões</h3><span class="sp"></span>${adm ? `<button class="btn primary sm" data-act="usuario">${I.plus} Novo usuário</button>` : ''}</div><div class="tw"><table class="t"><thead><tr><th>Nome</th><th class="hide-m">E-mail</th><th class="hide-m">OAB</th><th>Perfil</th><th>Status</th><th></th></tr></thead><tbody>${users.map(u => `<tr><td><b>${esc(u.nome)}</b></td><td class="hide-m muted">${esc(u.email)}</td><td class="hide-m">${esc(u.oab || '—')}</td><td><span class="pill brand" style="text-transform:capitalize">${esc(u.perfil)}</span></td><td>${!u.ativo ? '<span class="pill">Inativo</span>' : u.senha_pendente ? '<span class="pill warn">Aguardando 1º acesso</span>' : '<span class="pill ok">Ativo</span>'}</td><td class="num">${adm ? `<button class="btn ghost sm" data-act="usuario" data-id="${u.id}">Editar</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
   <div class="card-b faint small" style="border-top:1px solid var(--line-2)"><b>Admin:</b> tudo, incluindo usuários, WhatsApp, auditoria e backup · <b>Advogado:</b> operação completa, aprova modelos, documentos e valida prazos · <b>Assistente:</b> operação sem financeiro e sem exclusões sensíveis · <b>Financeiro:</b> honorários e operação básica.</div></div>
   ${adm ? `<div class="card" style="margin-top:16px"><div class="card-h"><h3>Registro de atividades</h3><span class="sp"></span><span class="faint small">últimos 300 eventos</span></div><div class="tw" style="max-height:420px;overflow:auto"><table class="t"><tbody>${aud.map(a => `<tr><td class="small muted" style="width:150px">${dth(a.em)}</td><td class="small">${esc(a.ator)}</td><td><span class="pill">${esc(a.acao)}</span></td><td class="small muted">${esc(a.entidade || '')} ${esc(a.entidade_id || '')}</td><td class="small faint hide-m">${esc(a.ip || '')}</td></tr>`).join('')}</tbody></table></div></div>` : ''}`;
   $('#ef').onsubmit = tryRun(async e => { e.preventDefault(); await api('/api/escritorio', { method: 'PUT', body: readForm(e.target) }); state.esc = readForm(e.target); toast('Salvo.'); });
@@ -1012,8 +1032,8 @@ ACT.usuario = ({ id }) => {
     title: u ? 'Editar usuário' : 'Novo usuário', values: u || { perfil: 'advogado', ativo: true },
     fields: [{ name: 'nome', label: 'Nome', required: true, full: true }, ...(u ? [] : [{ name: 'email', label: 'E-mail (login)', type: 'email', required: true, full: true }]),
       { name: 'oab', label: 'OAB (UF + número)', ph: 'MG 123456' }, { name: 'perfil', label: 'Perfil', type: 'select', options: [['admin', 'Administrador'], ['advogado', 'Advogado'], ['assistente', 'Assistente'], ['financeiro', 'Financeiro']], empty: false },
-      { name: 'senha', label: u ? 'Nova senha (opcional)' : 'Senha inicial', type: 'text', required: !u, full: true, help: '8+ caracteres, com letras e números.' },
-      ...(u ? [{ name: 'ativo', label: 'Usuário ativo', type: 'checkbox', full: true }] : [])],
+      { name: 'senha', label: u ? 'Nova senha (opcional)' : 'Senha inicial (opcional)', type: 'text', full: true, help: u ? '8+ caracteres, com letras e números.' : 'Deixe em branco para a pessoa criar a própria senha no primeiro acesso.' },
+      ...(u ? [{ name: 'redefinir', label: 'Pedir que crie uma nova senha no próximo acesso', type: 'checkbox', full: true }, { name: 'ativo', label: 'Usuário ativo', type: 'checkbox', full: true }] : [])],
     onSubmit: async b => { await api(u ? `/api/usuarios/${u.id}` : '/api/usuarios', { method: u ? 'PUT' : 'POST', body: b }); bust('usuarios'); toast('Usuário salvo.'); route(); },
   });
 };

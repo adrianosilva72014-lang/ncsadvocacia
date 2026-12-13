@@ -241,6 +241,8 @@ CREATE INDEX IF NOT EXISTS auditoria_esc ON auditoria(escritorio_id, em DESC);
 
 async function migrate() {
   await q(SCHEMA);
+  await q('ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS senha_pendente BOOLEAN DEFAULT false');
+  await q('ALTER TABLE usuarios ALTER COLUMN senha_hash DROP NOT NULL');
 }
 
 module.exports = { pool, q, migrate };
